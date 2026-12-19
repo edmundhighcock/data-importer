@@ -46,7 +46,12 @@ final class GetTransactionsRequest extends Request
         private readonly int $account
     ) {
         $this->setApiKey($apiToken);
-        $this->setUrl(sprintf('accounts/%d/transactions', $this->account));
+        $url = sprintf('accounts/%d/transactions', $this->account);
+        if (true === config('importer.lunchflow_include_raw', true)) {
+            // ask Lunch Flow to add raw.gocardless (Swish message, bank balance, bank id) to each transaction.
+            $url .= '?include_raw=true';
+        }
+        $this->setUrl($url);
     }
 
     /**

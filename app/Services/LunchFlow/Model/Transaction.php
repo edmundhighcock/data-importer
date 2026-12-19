@@ -38,6 +38,7 @@ final class Transaction
     public Carbon $date;
     public string $description;
     public string $merchant;
+    public string $notes = '';
 
     /**
      * Creates a transaction from a downloaded array.
@@ -55,8 +56,61 @@ final class Transaction
         $object->date        = Carbon::parse($array['date'], config('app.timezone'));
         $object->description = trim($array['description'] ?? '');
         $object->merchant    = trim($array['merchant'] ?? '');
+        $object->notes       = self::buildNotes($array);
 
         return $object;
+    }
+
+    /**
+     * Builds a notes string from the optional `raw.gocardless` block that Lunch Flow adds when
+     * `include_raw=true` is sent. Parts (only those present, joined by " | "):
+     *   message: <remittanceInformationStructured>   (only if non-empty and different from the description)
+     *   bank-balance: <balanceAfterTransaction> <currency>
+     *   bank-id: <transactionId>
+     * Never throws: missing, odd or non-string raw data simply yields fewer parts (or ''). Strings
+     * and numbers are accepted; arrays, booleans and null are ignored.
+     */
+    public static function buildNotes(mixed $array): string
+    {
+        if (!is_array($array)) {
+            return '';
+        }
+        $raw = $array['raw'] ?? null;
+        if (!is_array($raw) || !is_array($raw['gocardless'] ?? null)) {
+            return '';
+        }
+        $gc          = $raw['gocardless'];
+        $description = self::scalarToString($array['description'] ?? null) ?? '';
+        $currency    = self::scalarToString($array['currency'] ?? null) ?? '';
+        $parts       = [];
+
+        $message     = self::scalarToString($gc['remittanceInformationStructured'] ?? null);
+        if (null !== $message && $message !== $description) {
+            $parts[] = sprintf('message: %s', $message);
+        }
+        $balance     = self::scalarToString($gc['balanceAfterTransaction'] ?? null);
+        if (null !== $balance) {
+            $parts[] = trim(sprintf('bank-balance: %s %s', $balance, $currency));
+        }
+        $bankId      = self::scalarToString($gc['transactionId'] ?? null);
+        if (null !== $bankId) {
+            $parts[] = sprintf('bank-id: %s', $bankId);
+        }
+
+        return implode(' | ', $parts);
+    }
+
+    private static function scalarToString(mixed $value): ?string
+    {
+        if (is_int($value) || is_float($value)) {
+            $value = (string) $value;
+        }
+        if (!is_string($value)) {
+            return null;
+        }
+        $value = trim($value);
+
+        return '' === $value ? null : $value;
     }
 
     /**
@@ -74,6 +128,7 @@ final class Transaction
         $object->date        = $array['date'];
         $object->description = $array['description'];
         $object->merchant    = $array['merchant'];
+        $object->notes       = (string) ($array['notes'] ?? '');
 
         return $object;
     }
@@ -139,6 +194,7 @@ final class Transaction
             'date'        => $this->date,
             'description' => $this->description,
             'merchant'    => $this->merchant,
+            'notes'       => $this->notes,
         ];
     }
 }

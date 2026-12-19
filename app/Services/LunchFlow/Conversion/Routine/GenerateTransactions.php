@@ -165,6 +165,11 @@ final class GenerateTransactions
             'bonus_tags'    => [],
         ];
 
+        if ('' !== $entry->notes) {
+            // appended to (never replaces) any notes set later on, see appendAccountFields.
+            $transaction['notes'] = $entry->notes;
+        }
+
         if (1 === bccomp($entry->amount, '0')) {
             Log::debug('Amount is positive: assume transfer or deposit.');
             $transaction = $this->appendPositiveAmountInfo($accountId, $transaction, $entry);
@@ -311,7 +316,7 @@ final class GenerateTransactions
             $accountName = $this->getRevenueOrExpenseName($iban, $accountType);
             if ($bonusTag !== $accountName) {
                 Log::debug(sprintf('Add account name "%s" as extra tag because the recognized account is called "%s".', $bonusTag, $accountName));
-                $transaction['notes'] = sprintf("%s\n\nOriginal account name: %s", $transaction['notes'], $bonusTag);
+                $transaction['notes'] = sprintf("%s\n\nOriginal account name: %s", $transaction['notes'] ?? '', $bonusTag);
             }
         }
 

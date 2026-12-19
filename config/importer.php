@@ -177,6 +177,9 @@ return [
     // account's genuine transaction as a duplicate. When this is true, the search is
     // scoped to the asset account the current transaction itself belongs to.
     'duplicate_detection_scope_to_account' => env('DUPLICATE_DETECTION_SCOPE_TO_ACCOUNT', true),
+    // Lunch Flow: send include_raw=true on the transactions request, and put the bank's own message,
+    // running balance and transaction id (from raw.gocardless) into each transaction's notes.
+    'lunchflow_include_raw'         => env('LUNCHFLOW_INCLUDE_RAW', true),
     'namespace'                     => 'c40dcba2-411d-11ec-973a-0242ac130003',
     'use_cache'                     => env('USE_CACHE', false),
     'minimum_version'               => '6.6.0',
